@@ -1,0 +1,37 @@
+﻿kelompok,ukuran,tingkat,aspek,kappa,interpretasi,n_unit
+Dua anotator manusia,Cohen's Kappa,aspek,Semua aspek,0.3779,cukup (fair),27735
+Dua anotator manusia,Cohen's Kappa,aspek,Komunikasi,0.1282,sangat rendah (slight),5547
+Dua anotator manusia,Cohen's Kappa,aspek,Sumber Daya,0.2775,cukup (fair),5547
+Dua anotator manusia,Cohen's Kappa,aspek,Disposisi,0.289,cukup (fair),5547
+Dua anotator manusia,Cohen's Kappa,aspek,Struktur Birokrasi,0.2622,cukup (fair),5547
+Dua anotator manusia,Cohen's Kappa,aspek,Tidak Teridentifikasi,0.4569,sedang (moderate),5547
+Tiga anotator LLM,Fleiss' Kappa,aspek,Semua aspek,0.7852,substansial (substantial),27735
+Tiga anotator LLM,Fleiss' Kappa,aspek,Komunikasi,0.6587,substansial (substantial),5547
+Tiga anotator LLM,Fleiss' Kappa,aspek,Sumber Daya,0.742,substansial (substantial),5547
+Tiga anotator LLM,Fleiss' Kappa,aspek,Disposisi,0.6336,substansial (substantial),5547
+Tiga anotator LLM,Fleiss' Kappa,aspek,Struktur Birokrasi,0.7325,substansial (substantial),5547
+Tiga anotator LLM,Fleiss' Kappa,aspek,Tidak Teridentifikasi,0.7449,substansial (substantial),5547
+Gabungan lima anotator,Fleiss' Kappa,aspek,Semua aspek,0.565,sedang (moderate),27735
+Gabungan lima anotator,Fleiss' Kappa,aspek,Komunikasi,0.2065,cukup (fair),5547
+Gabungan lima anotator,Fleiss' Kappa,aspek,Sumber Daya,0.5061,sedang (moderate),5547
+Gabungan lima anotator,Fleiss' Kappa,aspek,Disposisi,0.4144,sedang (moderate),5547
+Gabungan lima anotator,Fleiss' Kappa,aspek,Struktur Birokrasi,0.4547,sedang (moderate),5547
+Gabungan lima anotator,Fleiss' Kappa,aspek,Tidak Teridentifikasi,0.5578,sedang (moderate),5547
+Dua anotator manusia,Cohen's Kappa,aspek_sentimen,Semua aspek,0.4049,cukup (fair),27735
+Dua anotator manusia,Cohen's Kappa,aspek_sentimen,Komunikasi,0.115,sangat rendah (slight),5547
+Dua anotator manusia,Cohen's Kappa,aspek_sentimen,Sumber Daya,0.2716,cukup (fair),5547
+Dua anotator manusia,Cohen's Kappa,aspek_sentimen,Disposisi,0.2807,cukup (fair),5547
+Dua anotator manusia,Cohen's Kappa,aspek_sentimen,Struktur Birokrasi,0.2385,cukup (fair),5547
+Dua anotator manusia,Cohen's Kappa,aspek_sentimen,Tidak Teridentifikasi,0.4569,sedang (moderate),5547
+Tiga anotator LLM,Fleiss' Kappa,aspek_sentimen,Semua aspek,0.7824,substansial (substantial),27735
+Tiga anotator LLM,Fleiss' Kappa,aspek_sentimen,Komunikasi,0.6401,substansial (substantial),5547
+Tiga anotator LLM,Fleiss' Kappa,aspek_sentimen,Sumber Daya,0.7168,substansial (substantial),5547
+Tiga anotator LLM,Fleiss' Kappa,aspek_sentimen,Disposisi,0.6093,substansial (substantial),5547
+Tiga anotator LLM,Fleiss' Kappa,aspek_sentimen,Struktur Birokrasi,0.6952,substansial (substantial),5547
+Tiga anotator LLM,Fleiss' Kappa,aspek_sentimen,Tidak Teridentifikasi,0.7449,substansial (substantial),5547
+Gabungan lima anotator,Fleiss' Kappa,aspek_sentimen,Semua aspek,0.5772,sedang (moderate),27735
+Gabungan lima anotator,Fleiss' Kappa,aspek_sentimen,Komunikasi,0.1992,sangat rendah (slight),5547
+Gabungan lima anotator,Fleiss' Kappa,aspek_sentimen,Sumber Daya,0.4817,sedang (moderate),5547
+Gabungan lima anotator,Fleiss' Kappa,aspek_sentimen,Disposisi,0.4046,cukup (fair),5547
+Gabungan lima anotator,Fleiss' Kappa,aspek_sentimen,Struktur Birokrasi,0.4297,sedang (moderate),5547
+Gabungan lima anotator,Fleiss' Kappa,aspek_sentimen,Tidak Teridentifikasi,0.5578,sedang (moderate),5547

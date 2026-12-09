@@ -1,0 +1,28 @@
+digraph G {
+  graph [rankdir=TB, newrank=true, splines=ortho, nodesep=0.35, ranksep=0.45, dpi=300, fontname="Liberation Sans", bgcolor="white"];
+  node  [shape=box, style="rounded", color="#333333", penwidth=1.1, fontname="Liberation Sans", fontsize=10, margin="0.15,0.07", width=2.2];
+  edge  [color="#333333", arrowsize=0.6, penwidth=1.0];
+
+  A [label=<<b>1. Pengumpulan Data</b><br/>Platform X melalui TwitterAPI.io<br/>10 kebijakan, satu kali pengambilan>];
+  B [label=<<b>2. Pra-pemrosesan</b><br/>Hapus duplikat,<br/>seragamkan username>];
+  C [label=<<b>3. Pelabelan Aspek dan Sentimen (RM1)</b><br/>2 anotator manusia + 3 LLM<br/>Cohen's Kappa dan Fleiss' Kappa<br/>Label akhir: suara mayoritas>];
+  D [label=<<b>4. Konstruksi Jaringan Interaksi</b><br/>Akun = <i>node</i>, <i>reply</i>/<i>mention</i> =<br/><i>edge</i> berarah dan berbobot>];
+  E [label=<<b>5. Jaringan Berlabel</b><br/>Sentimen dan aspek menjadi<br/>atribut akun>];
+  F [label=<<b>RM2 Aspek-Sentimen</b><br/>Sentimen per aspek dan<br/>kebijakan, <i>Net Sentiment Ratio</i>>, width=1.9];
+  G [label=<<b>RM3 Struktur Jaringan</b><br/><i>Density</i>, <i>reciprocity</i>,<br/><i>giant component</i>>, width=1.9];
+  H [label=<<b>RM3 Akun Berpengaruh</b><br/><i>Degree</i>, <i>betweenness</i>,<br/><i>PageRank</i>, sentimen akun>, width=1.9];
+  I [label=<<b>RM4 Komunitas</b><br/>Louvain, <i>modularity</i> Q,<br/>aspek dan sentimen>, width=1.9];
+  J [label=<<b>7. Visualisasi dan Interpretasi</b><br/>Grafik hasil analisis dan jaringan Gephi<br/>(warna per komunitas dan per sentimen akun)>, width=3.2];
+
+  A -> B;
+  B -> C; B -> D;
+  C -> E; D -> E;
+  C -> F;
+  E -> G; E -> H; E -> I;
+  F -> J; G -> J; H -> J; I -> J;
+  {rank=same; C; D;}
+  subgraph cluster_analisis { label=<<b>6. Analisis</b>>; labeljust=l; fontname="Liberation Sans"; fontsize=10; style="dashed,rounded"; color="#777777"; margin=10; F; G; H; I; }
+  {rank=same; F; G; H; I;}
+  F -> G -> H -> I [style=invis];
+  C -> D [style=invis];
+}

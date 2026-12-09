@@ -1,0 +1,8 @@
+# Rahasia dan lingkungan (jangan diunggah)
+.env
+venv/
+__pycache__/
+*.pyc
+
+# Berkas bawaan ekstensi VS Code, bukan bagian project
+.github/modernize/

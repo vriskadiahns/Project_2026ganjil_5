@@ -1,0 +1,15 @@
+annotator_pair,scope,metric_name,aspect,value,n_tweets,n_units,interpretasi
+groq-gemini-qwen,aspect,fleiss_kappa,semua,0.7851854243406103,5547,27735,substansial
+groq-gemini-qwen,aspect,percent_agreement,semua,89.44294213088156,5547,27735,
+groq-gemini-qwen,aspect,fleiss_kappa,Komunikasi,0.658749233723634,5547,5547,substansial
+groq-gemini-qwen,aspect,fleiss_kappa,Sumber Daya,0.7420028738533411,5547,5547,substansial
+groq-gemini-qwen,aspect,fleiss_kappa,Disposisi,0.6336473583104578,5547,5547,substansial
+groq-gemini-qwen,aspect,fleiss_kappa,Struktur Birokrasi,0.7325201119469352,5547,5547,substansial
+groq-gemini-qwen,aspect,fleiss_kappa,Tidak Teridentifikasi,0.744856552260845,5547,5547,substansial
+groq-gemini-qwen,aspect_sentiment,fleiss_kappa,semua,0.7823972236089086,5547,27735,substansial
+groq-gemini-qwen,aspect_sentiment,percent_agreement,semua,88.6749594375338,5547,27735,
+groq-gemini-qwen,aspect_sentiment,fleiss_kappa,Komunikasi,0.640073726443292,5547,5547,substansial
+groq-gemini-qwen,aspect_sentiment,fleiss_kappa,Sumber Daya,0.716826188555221,5547,5547,substansial
+groq-gemini-qwen,aspect_sentiment,fleiss_kappa,Disposisi,0.6092631999806292,5547,5547,substansial
+groq-gemini-qwen,aspect_sentiment,fleiss_kappa,Struktur Birokrasi,0.6952406190765742,5547,5547,substansial
+groq-gemini-qwen,aspect_sentiment,fleiss_kappa,Tidak Teridentifikasi,0.744856552260845,5547,5547,substansial

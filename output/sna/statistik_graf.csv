@@ -1,0 +1,11 @@
+﻿statistik,nilai
+node,4240.0
+edge,3775.0
+density,0.0002100330711675502
+reciprocity,0.05986754966887417
+komponen_terhubung,878.0
+giant_component_node,1714.0
+giant_component_persen,40.424528301886795
+node_penulis,2624.0
+jumlah_komunitas,35.0
+modularity_Q,0.8879498264966251

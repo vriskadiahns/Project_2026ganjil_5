@@ -1,0 +1,19 @@
+annotator_pair,scope,metric_name,value,n_tweets,interpretasi
+groq-gemini,aspect,cohen_kappa,0.8079540366055996,5547,hampir sempurna
+groq-gemini,aspect,jaccard_mean,0.8440298059010878,5547,
+groq-gemini,aspect,percent_agreement,82.90968090859924,5547,
+groq-gemini,aspect_sentiment,cohen_kappa,0.7960425628249844,5547,substansial
+groq-gemini,aspect_sentiment,jaccard_mean,0.8084550207319272,5547,
+groq-gemini,aspect_sentiment,percent_agreement,79.44835045970795,5547,
+groq-qwen,aspect,cohen_kappa,0.7660354827551485,5547,substansial
+groq-qwen,aspect,jaccard_mean,0.8110690463313502,5547,
+groq-qwen,aspect,percent_agreement,79.59257256174509,5547,
+groq-qwen,aspect_sentiment,cohen_kappa,0.7616548902576779,5547,substansial
+groq-qwen,aspect_sentiment,jaccard_mean,0.7774773150652005,5547,
+groq-qwen,aspect_sentiment,percent_agreement,76.32954750315486,5547,
+gemini-qwen,aspect,cohen_kappa,0.7814740788726116,5547,substansial
+gemini-qwen,aspect,jaccard_mean,0.8231776936482185,5547,
+gemini-qwen,aspect,percent_agreement,80.9626825310979,5547,
+gemini-qwen,aspect_sentiment,cohen_kappa,0.7857951814226382,5547,substansial
+gemini-qwen,aspect_sentiment,jaccard_mean,0.7998167177453279,5547,
+gemini-qwen,aspect_sentiment,percent_agreement,78.67315666125833,5547,

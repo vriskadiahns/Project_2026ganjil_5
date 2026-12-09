@@ -1,0 +1,9 @@
+﻿metrik,nilai,CI95_bawah,CI95_atas,n_unggahan,keterangan
+Fleiss Kappa aspek (semua),0.7852,0.7759,0.7944,5547,"bootstrap 1.000x, seed 42; Landis & Koch: substantial"
+Fleiss Kappa Komunikasi,0.6587,,,5547,
+Fleiss Kappa Sumber Daya,0.742,,,5547,
+Fleiss Kappa Disposisi,0.6336,,,5547,
+Fleiss Kappa Struktur Birokrasi,0.7325,,,5547,
+Fleiss Kappa Tidak Teridentifikasi,0.7449,,,5547,
+Unggahan berlabel: sepakat bulat 3/3 (aturan kode saat ini),4036.0,,,5547,dibuang 1511
+Unggahan berlabel: mayoritas >=2/3 (alternatif),5373.0,,,5547,dibuang 174

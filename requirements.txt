@@ -1,0 +1,12 @@
+requests
+pandas
+numpy
+scikit-learn
+google-genai
+groq
+python-dotenv
+psycopg[binary]
+openpyxl
+matplotlib
+networkx
+pillow
