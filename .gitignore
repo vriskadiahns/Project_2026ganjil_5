@@ -6,3 +6,4 @@ __pycache__/
 
 # Berkas bawaan ekstensi VS Code, bukan bagian project
 .github/modernize/
+output/pipeline.log

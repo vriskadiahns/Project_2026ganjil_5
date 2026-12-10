@@ -5,6 +5,7 @@
   python -m final_pipeline.cli export-day --annotator aqila --annotator berli   # lembar pelabelan manusia
   python -m final_pipeline.cli check-manual-labels data/<lembar>.xlsx    # periksa lembar yang sudah diisi
   python -m final_pipeline.cli annotate-day                              # anotasi tiga LLM + Fleiss' Kappa
+  python -m final_pipeline.cli annotate-sample --jumlah 3                # contoh anotasi beberapa unggahan, hasil di terminal
 """
 import argparse
 from datetime import timedelta
@@ -50,7 +51,52 @@ def _parser():
     llm_day.add_argument("--run-id", help="UUID run yang akan dilanjutkan.")
     llm_day.add_argument("--output-dir", default=None)
     llm_day.add_argument("--ids-file", help="CSV berkolom tweet_id; hanya unggahan ini yang dianotasi.")
+
+    sample = sub.add_parser("annotate-sample", help="Anotasi beberapa unggahan dengan tiga LLM; hasil hanya ditampilkan di terminal.")
+    sample.add_argument("--jumlah", type=int, default=3, help="Jumlah unggahan; default 3.")
+    sample.add_argument("--seed", type=int, default=1, help="Seed pemilihan unggahan acak.")
+    sample.add_argument("--csv", default="data/sebelum_anotasi/data_mentah.csv", help="Data hasil scraping.")
     return parser
+
+
+def _annotate_sample(path, jumlah, seed):
+    """Ambil beberapa unggahan acak (satu per kebijakan) lalu tampilkan label ketiga LLM dan suara mayoritasnya."""
+    from collections import Counter
+    import pandas as pd
+    from .annotation import annotate_batch, annotator_model, pair_label, validate_annotation
+    from .settings import ANNOTATORS, UNIDENTIFIED
+
+    data = pd.read_csv(path, dtype={"tweet_id": str})
+    data = data[data["text"].str.len().between(100, 300)]
+    tweets = data.groupby("policy").sample(1, random_state=seed)
+    tweets = tweets.sample(min(jumlah, len(tweets)), random_state=seed).reset_index(drop=True)
+
+    hasil = {}
+    for annotator in ANNOTATORS:
+        model = annotator_model(annotator)
+        print(f"Mengirim {len(tweets)} unggahan ke {model} ...", flush=True)
+        try:
+            answers = annotate_batch(annotator, tweets["text"].tolist())
+        except Exception as exc:  # noqa: BLE001 - model lain tetap dijalankan
+            print(f"  gagal: {type(exc).__name__}: {str(exc)[:150]}")
+            continue
+        hasil[model] = []
+        for raw in answers:
+            pairs, error = validate_annotation(raw)
+            hasil[model].append([pair_label(a, s) for a, s in pairs] if not error else [])
+    if not hasil:
+        raise SystemExit("Tidak ada model yang berhasil dihubungi. Periksa koneksi internet dan API key di .env.")
+
+    for i, row in tweets.iterrows():
+        votes = Counter(label for labels in hasil.values() for label in labels[i])
+        final = sorted(label for label, n in votes.items() if n >= 2) or [UNIDENTIFIED]
+        print("\n" + "=" * 90)
+        print(f"[{i + 1}] {row['tweet_id']}  |  Kebijakan: {row['policy']}")
+        print(f"    {' '.join(str(row['text']).split())}")
+        print("-" * 90)
+        for model, labels in hasil.items():
+            print(f"    {model:18}: {' | '.join(labels[i]) or '(jawaban tidak valid)'}")
+        print(f"    {'MAYORITAS (>= 2)':18}: {' | '.join(final)}")
 
 
 def main(argv=None):
@@ -58,6 +104,10 @@ def main(argv=None):
     logging.basicConfig(filename=settings.log_file, level=logging.INFO,
                         format="%(asctime)s %(levelname)s %(name)s %(message)s", encoding="utf-8")
     args = _parser().parse_args(argv)
+
+    if args.command == "annotate-sample":
+        _annotate_sample(args.csv, args.jumlah, args.seed)
+        return
 
     if args.command == "check-manual-labels":
         from .manual_labeling import read_sheet

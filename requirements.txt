@@ -10,3 +10,4 @@ openpyxl
 matplotlib
 networkx
 pillow
+ipykernel

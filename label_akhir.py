@@ -15,7 +15,8 @@ Kesepakatan dihitung pada unit pasangan tweet-aspek (5.547 x 5 unit), dua tingka
   - aspek_sentimen : pilihan = tidak / positif / negatif / netral (Tidak Teridentifikasi: tidak / ya)
 
 Jalankan dari folder project:
-    python label_akhir.py
+    python label_akhir.py           # label akhir + kesepakatan, hasil disimpan ke output/label_akhir/
+    python label_akhir.py --kappa   # hanya menghitung Cohen's dan Fleiss' Kappa, hasil di terminal
 
 Hasil di output/label_akhir/:
     label_akhir_5anotator.csv   tweet_id, aspect, sentiment, suara_aspek, suara_sentimen  (input sna.py --labels)
@@ -24,9 +25,11 @@ Hasil di output/label_akhir/:
     ringkasan.csv               jumlah tweet berlabel, aspek dibuang karena seri, dst.
 """
 
+import argparse
 from collections import Counter
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent
@@ -85,7 +88,9 @@ def rating_table(data, annotators, ids, level):
 
 
 def fleiss(table):
-    counts = table.apply(lambda row: pd.Series(Counter(row)), axis=1).fillna(0).to_numpy()
+    # counts[i, j] = jumlah anotator yang memilih kategori j pada unit i
+    categories = sorted(pd.unique(table.to_numpy().ravel()))
+    counts = np.column_stack([(table == c).sum(axis=1).to_numpy() for c in categories])
     n = counts.sum(axis=1)[0]
     p_i = ((counts * (counts - 1)).sum(axis=1)) / (n * (n - 1))
     p_j = counts.sum(axis=0) / counts.sum()
@@ -156,10 +161,31 @@ def majority(data, ids):
     return pd.DataFrame(labels), pd.DataFrame(status), tie_count
 
 
+def tampilkan_kappa(kappa):
+    """Cetak Kappa per kelompok anotator: baris = aspek, kolom = tingkat."""
+    for (group, measure), part in kappa.groupby(["kelompok", "ukuran"], sort=False):
+        print(f"\n=== {group} ({measure}) ===")
+        table = part.pivot(index="aspek", columns="tingkat", values="kappa").reindex(["Semua aspek"] + ASPECTS)
+        overall = part[part["aspek"] == "Semua aspek"].set_index("tingkat")["interpretasi"]
+        table = table[["aspek", "aspek_sentimen"]].rename_axis(index=None, columns=None)
+        print(table.to_string(float_format=lambda v: f"{v:.4f}"))
+        print("Interpretasi (semua aspek): " + "; ".join(f"{k} = {v}" for k, v in overall.items()))
+
+
 def main():
-    OUT.mkdir(parents=True, exist_ok=True)
+    parser = argparse.ArgumentParser(description="Label akhir lima anotator dan kesepakatan antaranotator.")
+    parser.add_argument("--kappa", action="store_true", help="hanya hitung Cohen's dan Fleiss' Kappa, tanpa menyimpan berkas")
+    args = parser.parse_args()
+
     data, ids = load_all()
     print(f"Tweet yang dilabeli kelima anotator: {len(ids):,}")
+    print(f"Unit penilaian: {len(ids):,} tweet x {len(ASPECTS)} aspek = {len(ids) * len(ASPECTS):,}")
+    if args.kappa:
+        print("\nMenghitung kesepakatan ...")
+        tampilkan_kappa(agreement(data, ids))
+        return
+
+    OUT.mkdir(parents=True, exist_ok=True)
 
     labels, status, ties = majority(data, ids)
     labels.to_csv(OUT / "label_akhir_5anotator.csv", index=False, encoding="utf-8-sig")

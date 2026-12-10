@@ -12,6 +12,7 @@ Pelabelan dilakukan oleh 2 anotator manusia dan 3 anotator LLM.
 ├── ekspor_label_llm.py    ekspor label tiga LLM dari PostgreSQL
 ├── label_akhir.py         label akhir 5 anotator (suara mayoritas) dan Kappa
 ├── sna.py                 jaringan reply/mention, centrality, komunitas, graph.gexf untuk Gephi
+├── sna.ipynb              SNA langkah demi langkah dengan penjelasan setiap nilai (untuk demo)
 ├── visualisasi.py         grafik dan tabel hasil
 ├── legenda_gephi.py       legenda untuk gambar ekspor Gephi
 ├── data/
@@ -27,9 +28,12 @@ Pelabelan dilakukan oleh 2 anotator manusia dan 3 anotator LLM.
 | 1. Scraping data X per hari | `python -m final_pipeline.cli collect-day --date YYYY-MM-DD` |
 | 2. Lembar pelabelan untuk 2 anotator manusia | `python -m final_pipeline.cli export-day --annotator aqila --annotator berli` |
 | 3. Anotasi tiga LLM dan Fleiss' Kappa | `python -m final_pipeline.cli annotate-day` |
+| 3b. Contoh anotasi beberapa unggahan (hasil di terminal) | `python -m final_pipeline.cli annotate-sample --jumlah 3` |
 | 4. Ekspor label LLM | `python ekspor_label_llm.py` |
 | 5. Label akhir 5 anotator dan kesepakatan | `python label_akhir.py` |
+| 5b. Hitung Cohen's dan Fleiss' Kappa saja (hasil di terminal) | `python label_akhir.py --kappa` |
 | 6. SNA | `python sna.py --csv data/sebelum_anotasi/data_mentah.csv --labels output/label_akhir/label_akhir_5anotator.csv` |
+| 6b. SNA langkah demi langkah (penjelasan) | buka `sna.ipynb` di Jupyter / VS Code |
 | 7. Grafik, tabel, legenda Gephi | `python visualisasi.py` lalu `python legenda_gephi.py` |
 
 Tahap 1–4 memerlukan PostgreSQL (`docker compose up -d`, lalu `python -m final_pipeline.cli init-db`)
@@ -38,8 +42,10 @@ dan berkas `.env` berisi API key (salin dari `.env.example`). Tahap 5–7 cukup 
 Anotator LLM: Gemini 3.5 Flash dan Gemma 4 31B (Gemini API), serta Qwen 3.8 27B (Groq API). Pedoman LLM ada di
 `final_pipeline/annotation.py` (`GUIDELINE_BODY`).
 
-Catatan: pada tahap 6, node dan edge jaringan selalu sama, tetapi jumlah komunitas Louvain dapat sedikit berbeda
-bila urutan baris data masukan berbeda. Hasil di `output/sna/` dibuat dari data PostgreSQL.
+Louvain bersifat heuristik, sehingga partisi komunitasnya bisa sedikit berbeda setiap kali dijalankan. Partisi yang
+dipakai di laporan (35 komunitas, modularity 0,888) disimpan di `data/partisi_komunitas_louvain.csv` dan dipakai
+ulang oleh `sna.py`, sehingga seluruh nilai SNA selalu sama dengan laporan. Hapus berkas itu untuk menjalankan
+Louvain dari awal (hasilnya deterministik, tetapi partisinya bisa berbeda dari laporan).
 
 ## Data
 
@@ -50,6 +56,7 @@ bila urutan baris data masukan berbeda. Hasil di `output/sna/` dibuat dari data 
 | `data/sesudah_anotasi/label_llm_per_anotator.csv` | Label aspek-sentimen dari tiga LLM |
 | `data/sesudah_anotasi/data_berlabel.csv` | Data mentah ditambah label akhir (aspek, sentimen) |
 | `data/pedoman_anotasi_manusia.docx` | Pedoman pelabelan untuk anotator manusia |
+| `data/partisi_komunitas_louvain.csv` | Pembagian akun ke 35 komunitas Louvain yang dipakai di laporan |
 
 ## Hasil (`output/`)
 

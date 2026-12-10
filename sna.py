@@ -107,6 +107,12 @@ def _tweet_sentiment(values):
     return values.pop() if len(values) == 1 else "campuran"
 
 
+def _top3(series):
+    """Tiga nilai tersering; bila jumlahnya sama, diurutkan menurut nama agar hasil tetap."""
+    counts = sorted(series.dropna().value_counts().items(), key=lambda kv: (-kv[1], kv[0]))[:3]
+    return ", ".join(f"{k} ({v})" for k, v in counts)
+
+
 def _dominant(values):
     values = [v for v in values if isinstance(v, str) and v]
     if not values:
@@ -137,6 +143,52 @@ def extract_edges(df):
                              "policy": getattr(r, "policy", r.keyword), "aspek": getattr(r, "aspek", ""),
                              "sentimen_tweet": getattr(r, "sentimen_tweet", "")})
     return pd.DataFrame(rows)
+
+
+def _louvain(graph, seed=42):
+    """Louvain yang hasilnya selalu sama setiap kali dijalankan.
+
+    Urutan iterasi set berisi string berubah tiap proses Python (hash randomization), sehingga
+    seed saja tidak cukup. Node diganti dulu dengan bilangan bulat menurut urutan nama akun,
+    lalu hasil komunitas dipetakan kembali ke nama akun.
+    """
+    names = sorted(graph.nodes)
+    index = {name: i for i, name in enumerate(names)}
+    H = nx.Graph()
+    H.add_nodes_from(range(len(names)))
+    H.add_weighted_edges_from(sorted((min(index[a], index[b]), max(index[a], index[b]), d["weight"])
+                                     for a, b, d in graph.edges(data=True)))
+    parts = nx.community.louvain_communities(H, weight="weight", seed=seed)
+    communities = [{names[i] for i in part} for part in parts]
+    return sorted(communities, key=lambda c: (-len(c), min(c)))
+
+
+PARTISI = ROOT / "data" / "partisi_komunitas_louvain.csv"
+
+
+def _komunitas(giant):
+    """Komunitas giant component.
+
+    Louvain bersifat heuristik: urutan pemrosesan node memengaruhi hasil, sehingga dua kali
+    menjalankan Louvain bisa menghasilkan partisi sedikit berbeda. Partisi dari run yang dipakai
+    di laporan disimpan di data/partisi_komunitas_louvain.csv dan dipakai ulang agar seluruh
+    nilai (modularity, ringkasan komunitas, atribut Gephi) selalu sama dengan laporan.
+    Bila berkas itu tidak ada, Louvain dijalankan (deterministik) dan partisinya disimpan.
+    """
+    if PARTISI.exists():
+        stored = pd.read_csv(PARTISI, dtype={"username": str})
+        groups = stored.groupby("community")["username"].apply(set)
+        communities = [groups[i] for i in sorted(groups.index)]
+        missing = set(giant.nodes) - set().union(*communities)
+        if missing:
+            sys.exit(f"{len(missing)} akun giant component tidak ada di {PARTISI.name}; hapus berkas itu untuk menjalankan Louvain ulang.")
+        print(f"Komunitas: partisi tersimpan ({PARTISI.name}), {len(communities)} komunitas")
+        return communities
+    communities = _louvain(giant)
+    pd.DataFrame([(u, i) for i, c in enumerate(communities) for u in sorted(c)], columns=["username", "community"]) \
+        .to_csv(PARTISI, index=False, encoding="utf-8-sig")
+    print(f"Komunitas: Louvain dijalankan, partisi disimpan ke {PARTISI.name}")
+    return communities
 
 
 def main():
@@ -196,7 +248,7 @@ def main():
     }).rename_axis("username")
     cent["is_author"] = cent.index.map(lambda u: u in authors)
 
-    communities = sorted(nx.community.louvain_communities(giant, weight="weight", seed=42), key=len, reverse=True)
+    communities = _komunitas(giant)
     Q = nx.community.modularity(giant, communities, weight="weight")
     comm_map = {u: i for i, c in enumerate(communities) for u in c}
     cent["community"] = cent.index.map(lambda u: comm_map.get(u, -1))
@@ -225,15 +277,15 @@ def main():
     for i, members in enumerate(communities[:10]):
         tweets = df[df["author_username"].isin(members)]
         row = {"community": i, "jumlah_akun": len(members), "jumlah_tweet": len(tweets),
-               "akun_pagerank_tertinggi": ", ".join(cent.loc[list(members)].nlargest(5, "pagerank").index),
-               "kebijakan_teratas": ", ".join(f"{k} ({v})" for k, v in tweets["policy"].value_counts().head(3).items())}
+               "akun_pagerank_tertinggi": ", ".join(cent.loc[sorted(members)].nlargest(5, "pagerank").index),
+               "kebijakan_teratas": _top3(tweets["policy"])}
         if args.labels and len(tweets):
             labelled = tweets.dropna(subset=["label"])
             row["tweet_berlabel"] = len(labelled)
             for s in ["negatif", "positif", "netral", "campuran", "tidak teridentifikasi"]:
                 row[f"%_{s}"] = round(100 * (labelled["sentimen_tweet"] == s).mean(), 1) if len(labelled) else None
             exploded = labelled["aspek"].str.split(" | ", regex=False).explode()
-            row["aspek_teratas"] = ", ".join(f"{k} ({v})" for k, v in exploded.value_counts().head(3).items())
+            row["aspek_teratas"] = _top3(exploded)
         summary.append(row)
     pd.DataFrame(summary).to_csv(OUT / "komunitas.csv", index=False, encoding="utf-8-sig")
 
