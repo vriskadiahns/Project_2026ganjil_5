@@ -40,6 +40,7 @@ class Settings:
     database_url: str = _env("DATABASE_URL", "")
     db_schema: str = _env("PIPELINE_DB_SCHEMA", "public")
 
+    blipbird_api_key: str = _env("BLIPBIRD_API_KEY", "").strip()
     twitter_api_key: str = _env("TWITTERAPI_KEY", "")
 
     # Bisa berisi beberapa API key yang dipisahkan koma, contoh GROQ_API_KEY=key1,key2.

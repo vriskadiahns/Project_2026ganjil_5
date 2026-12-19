@@ -139,11 +139,12 @@ def main(argv=None):
             raise ValueError("Tidak ada kebijakan yang dipilih.")
         result = {"tanggal_wib": label, "start_at_utc": start_at, "end_at_utc": end_at, "kebijakan": policies}
         if args.command == "collect-day":
-            if not settings.twitter_api_key:
-                raise ValueError("TWITTERAPI_KEY wajib tersedia di .env.")
+            if not (settings.blipbird_api_key or settings.twitter_api_key):
+                raise ValueError("Atur BLIPBIRD_API_KEY untuk pengambilan data X.")
             run_id = begin_pipeline_run("collect-day", {"policies": policies, "date": label})
             try:
-                collected = collect_day(start_at, end_at, policies, settings.twitter_api_key, run_id, args.refetch)
+                collected = collect_day(start_at, end_at, policies, settings.twitter_api_key, run_id, args.refetch,
+                                        blipbird_key=settings.blipbird_api_key)
             except Exception as exc:
                 fail_pipeline_run(run_id, exc)
                 raise
