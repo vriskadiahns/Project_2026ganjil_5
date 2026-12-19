@@ -1,6 +1,6 @@
 """Pengumpulan data X per rentang waktu, aman terhadap pagination dan kegagalan sementara.
 
-Hemat kredit TwitterAPI.io (tagihan dihitung per tweet yang dikembalikan):
+Hemat kredit pencarian X (tagihan dihitung per tweet yang dikembalikan):
 1. Rentang waktu yang sudah pernah diambil dicatat di `collection_coverage`, sehingga
    run berikutnya hanya meminta selisihnya.
 2. Seluruh keyword satu kebijakan digabung menjadi satu query OR, dan keyword yang
@@ -28,6 +28,8 @@ from .storage import (
 )
 
 API_URL = "https://api.twitterapi.io/twitter/tweet/advanced_search"
+BLIPBIRD_URL = "https://api.blipbird.com/twitter/tweet/advanced_search"
+BLIPBIRD_CREDITS_PER_TWEET = 30
 
 # Tarif TwitterAPI.io: 15 kredit per tweet, minimal 15 kredit per request.
 CREDITS_PER_TWEET = 15
@@ -151,7 +153,7 @@ class IngestionBatch:
         return sum(len(rows) for _, _, rows, _, _ in self.chunks)
 
 
-def ingest_policy(policy, keywords, start_at, end_at, api_key, fetcher=None, run_id=None, refetch=False):
+def ingest_policy(policy, keywords, start_at, end_at, api_key, fetcher=None, run_id=None, refetch=False, *, blipbird_key=None):
     """Tahap ingestion: ambil dari API hanya rentang [start_at, end_at) yang belum tersimpan.
 
     Pengambilan dilakukan per hari. `refetch=True` mengabaikan catatan coverage (menghabiskan kredit).
@@ -171,7 +173,8 @@ def ingest_policy(policy, keywords, start_at, end_at, api_key, fetcher=None, run
     for gap_start, gap_end in gaps:
         for chunk_start, chunk_end in _daily_chunks(gap_start, gap_end):
             if is_default_fetcher:
-                fetched = fetcher(policy, label, chunk_start, chunk_end, api_key, run_id=run_id, query_terms=terms, max_tweets=max_tweets)
+                fetched = fetcher(policy, label, chunk_start, chunk_end, api_key, run_id=run_id, query_terms=terms,
+                                  max_tweets=max_tweets, blipbird_key=blipbird_key)
             else:
                 fetched = fetcher(policy, label, chunk_start, chunk_end, api_key)
             by_id = {}
@@ -189,7 +192,11 @@ def ingest_policy(policy, keywords, start_at, end_at, api_key, fetcher=None, run
             batch.usage["ranges_fetched"] += 1
             batch.usage["api_requests"] += pages
             batch.usage["tweets_fetched"] += len(fetched)
-            batch.usage["estimated_credits"] += max(len(fetched) * CREDITS_PER_TWEET, pages * MIN_CREDITS_PER_REQUEST)
+            # Hitung hasil sebelum deduplikasi. Halaman kosong Blipbird tidak ditagih.
+            if blipbird_key and is_default_fetcher:
+                batch.usage["estimated_credits"] += len(fetched) * BLIPBIRD_CREDITS_PER_TWEET
+            else:
+                batch.usage["estimated_credits"] += max(len(fetched) * CREDITS_PER_TWEET, pages * MIN_CREDITS_PER_REQUEST)
             if partial:
                 batch.partial_details.append({"policy": policy, "keyword": label, "start_at": chunk_start.isoformat(),
                                               "failed_cursor": fetched.failed_cursor, "pages_succeeded": fetched.pages_succeeded})
@@ -218,13 +225,15 @@ def store_ingestion(batch, run_id=None):
     return stored
 
 
-def _fetch(policy, keyword, start_at, end_at, api_key, run_id=None, session=None, sleep=time.sleep, query_terms=None, max_tweets=0):
+def _fetch(policy, keyword, start_at, end_at, api_key, run_id=None, session=None, sleep=time.sleep, query_terms=None, max_tweets=0, *, blipbird_key=None):
     """Ambil semua halaman; halaman yang telah sukses tetap dikembalikan jika halaman lanjut gagal.
 
     `query_terms` menggabungkan beberapa keyword dalam satu query OR. `max_tweets` > 0
     menghentikan pagination setelah jumlah itu tercapai (hasil ditandai `truncated`).
     """
     session = session or requests
+    url, key = (BLIPBIRD_URL, blipbird_key) if blipbird_key else (API_URL, api_key)
+    seen_cursors = set()
     query = build_query(query_terms or [keyword], start_at, end_at)
     rows, pages_succeeded = [], 0
     params = {"query": query, "queryType": "Latest"}
@@ -232,9 +241,11 @@ def _fetch(policy, keyword, start_at, end_at, api_key, run_id=None, session=None
         response = None
         for attempt in range(settings.api_max_retries + 1):
             try:
-                response = session.get(API_URL, headers={"X-API-Key": api_key}, params=params,
+                response = session.get(url, headers={"X-API-Key": key}, params=params.copy(), allow_redirects=False,
                                        timeout=settings.api_timeout_seconds)
                 status = response.status_code
+                if 300 <= status < 400:
+                    raise requests.HTTPError(f"unexpected redirect HTTP {status}", response=response)
                 if status in (401, 403):
                     raise requests.HTTPError(f"authentication/authorization HTTP {status}", response=response)
                 if status != 429 and not 500 <= status < 600:
@@ -260,10 +271,10 @@ def _fetch(policy, keyword, start_at, end_at, api_key, run_id=None, session=None
             payload = response.json()
         except ValueError as exc:
             return _partial(rows, policy, keyword, run_id, params.get("cursor"), pages_succeeded, f"invalid JSON: {exc}")
-        log_ingestion_attempt(run_id, policy, keyword, params.get("cursor"), attempt + 1, "success", response.status_code)
-        if not isinstance(payload, dict) or not isinstance(payload.get("tweets", []), list):
+        if not isinstance(payload, dict) or payload.get("status") == "error" or not isinstance(payload.get("tweets"), list):
             return _partial(rows, policy, keyword, run_id, params.get("cursor"), pages_succeeded, "missing or invalid tweets field")
-        for tweet in payload.get("tweets", []):
+        log_ingestion_attempt(run_id, policy, keyword, params.get("cursor"), attempt + 1, "success", response.status_code)
+        for tweet in payload["tweets"]:
             author = tweet.get("author") or {}
             rows.append({"tweet_id": str(tweet.get("id")), "policy": policy, "keyword": keyword, "text": tweet.get("text") or "", "author_username": author.get("userName"), "created_at": tweet.get("createdAt"), "like_count": tweet.get("likeCount", 0), "retweet_count": tweet.get("retweetCount", 0), "reply_count": tweet.get("replyCount", 0)})
         pages_succeeded += 1
@@ -276,5 +287,8 @@ def _fetch(policy, keyword, start_at, end_at, api_key, run_id=None, session=None
         if max_tweets and len(rows) >= max_tweets:
             LOG.warning("collection budget reached policy=%s keyword=%s rows=%s max=%s", policy, keyword, len(rows), max_tweets)
             return FetchRows(rows, pages_succeeded=pages_succeeded, truncated=True)
+        if not isinstance(cursor, str) or cursor in seen_cursors:
+            return _partial(rows, policy, keyword, run_id, cursor, pages_succeeded, "invalid or repeated cursor")
+        seen_cursors.add(cursor)
         params["cursor"] = cursor
     return FetchRows(rows, pages_succeeded=pages_succeeded)

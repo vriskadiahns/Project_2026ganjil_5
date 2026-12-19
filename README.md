@@ -39,6 +39,11 @@ Pelabelan dilakukan oleh 2 anotator manusia dan 3 anotator LLM.
 Tahap 1–4 memerlukan PostgreSQL (`docker compose up -d`, lalu `python -m final_pipeline.cli init-db`)
 dan berkas `.env` berisi API key (salin dari `.env.example`). Tahap 5–7 cukup memakai isi `data/` dan `output/`.
 
+Untuk `collect-day`, isi `BLIPBIRD_API_KEY` di lingkungan proses jika ingin memakai pencarian
+berbayar. Kunci ini diprioritaskan atas `TWITTERAPI_KEY` (layanan lama sudah ditutup).
+Biaya dihitung dari hasil yang dikembalikan sebelum deduplikasi, 30 kredit per unggahan
+($0,30 per 1.000 hasil). Batas harian diperiksa setelah satu halaman selesai.
+
 Anotator LLM: Gemini 3.5 Flash dan Gemma 4 31B (Gemini API), serta Qwen 3.8 27B (Groq API). Pedoman LLM ada di
 `final_pipeline/annotation.py` (`GUIDELINE_BODY`).
 

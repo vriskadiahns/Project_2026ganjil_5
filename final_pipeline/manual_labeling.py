@@ -56,13 +56,14 @@ def day_range(date_text=None):
     return start.astimezone(timezone.utc), (start + timedelta(days=1)).astimezone(timezone.utc)
 
 
-def collect_day(start_at, end_at, policies, api_key, run_id=None, refetch=False):
+def collect_day(start_at, end_at, policies, api_key, run_id=None, refetch=False, *, blipbird_key=None):
     """Ingestion dan penyimpanan satu hari; rentang yang sudah tersimpan tidak diambil ulang.
     Setelah disimpan, duplikat teks ditandai."""
     from .storage import mark_duplicates
     usage, partial, stored = {}, [], 0
     for policy in policies:
-        batch = ingest_policy(policy, POLICY_KEYWORDS[policy], start_at, end_at, api_key, run_id=run_id, refetch=refetch)
+        batch = ingest_policy(policy, POLICY_KEYWORDS[policy], start_at, end_at, api_key, run_id=run_id, refetch=refetch,
+                              blipbird_key=blipbird_key)
         stored += store_ingestion(batch, run_id)
         partial.extend(batch.partial_details)
         for name, value in batch.usage.items():
